@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angel Wings - Lyrics</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; background: #000; overflow: hidden; font-family: "Segoe UI", Arial, sans-serif; }
+  canvas#bg { position: fixed; inset: 0; z-index: 0; }
+
+  .stage {
+    position: relative; z-index: 1; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    gap: 6vw; padding: 0 5vw 70px;
+  }
+
+  /* Cánh thiên thần */
+  .wing-wrap { flex: 0 0 38%; max-width: 440px; animation: float 4s ease-in-out infinite; }
+  .wing-wrap svg { width: 100%; height: auto; overflow: visible;
+    filter: drop-shadow(0 0 14px #1e90ff) drop-shadow(0 0 40px #0a5cff); }
+  @keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-14px) } }
+
+  /* Lyrics */
+  .lyrics { flex: 1; max-width: 520px; min-height: 200px; }
+  .line { font-size: clamp(18px, 2.2vw, 26px); line-height: 1.5; }
+  .prev { color: rgba(200,205,215,.45); margin-bottom: 22px; min-height: 1.5em; }
+  .current { font-weight: 700; }
+  .current.pop { animation: pop .45s ease; }
+  .current .word { color: #3f6f99; transition: color .18s, text-shadow .18s; }
+  .current .word.on { color: #4db8ff; text-shadow: 0 0 8px rgba(77,184,255,.8), 0 0 22px rgba(30,144,255,.6); }
+  .current.idle { color: rgba(77,184,255,.5); font-weight: 400; }
+  @keyframes pop { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+
+  /* Thanh điều khiển nhạc */
+  .player {
+    position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); z-index: 3;
+    display: flex; align-items: center; gap: 12px;
+    width: min(560px, 92vw); padding: 8px 14px;
+    background: rgba(10,25,45,.65); border: 1px solid #1e90ff44; border-radius: 999px;
+    backdrop-filter: blur(6px); color: #9cd3ff; font-size: 13px;
+  }
+  .player button#play { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 0; cursor: pointer;
+    background: #1e90ff; color: #fff; font-size: 15px; box-shadow: 0 0 14px #1e90ff99; }
+  .player input[type=range] { flex: 1; accent-color: #4db8ff; cursor: pointer; }
+  .player .time { flex: none; font-variant-numeric: tabular-nums; min-width: 84px; text-align: right; }
+
+  .hint { position: fixed; bottom: 10px; left: 0; right: 0; text-align: center;
+    color: rgba(255,255,255,.35); font-size: 12px; z-index: 2; padding: 0 10px; }
+  .hint button { background: rgba(77,184,255,.15); color: #4db8ff; border: 1px solid #1e90ff55;
+    border-radius: 6px; padding: 2px 8px; cursor: pointer; margin: 0 2px; font-size: 12px; }
+
+  /* Bảng chỉnh thời gian */
+  #rec { position: fixed; top: 12px; right: 12px; z-index: 5; width: min(360px, 92vw); display: none;
+    background: rgba(5,15,30,.92); border: 1px solid #1e90ff66; border-radius: 10px; padding: 12px; color: #cfe8ff; font-size: 13px; }
+  #rec.show { display: block; }
+  #rec textarea { width: 100%; height: 150px; margin-top: 8px; background: #000; color: #9cd3ff;
+    border: 1px solid #1e90ff44; border-radius: 6px; font: 12px/1.4 Consolas, monospace; padding: 6px; }
+
+  @media (max-width: 700px) {
+    .stage { flex-direction: column; gap: 20px; padding: 20px 20px 90px; }
+    .wing-wrap { flex-basis: auto; width: 55%; }
+  }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<div class="stage" id="stage">
+  <div class="wing-wrap">
+    <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="feather" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#bfe3ff"/>
+          <stop offset=".5" stop-color="#ffffff"/>
+          <stop offset="1" stop-color="#7fc4ff"/>
+        </linearGradient>
+      </defs>
+      <g fill="url(#feather)" stroke="#9fd4ff" stroke-width="1">
+        <path d="M20 200 C60 110 170 50 380 30 C340 70 300 80 270 95 C300 95 320 92 340 90 C300 125 250 135 215 145 C240 148 260 148 280 146 C240 185 170 200 120 215 C90 225 50 225 20 200Z"/>
+        <path d="M40 210 C90 150 190 100 330 85 C290 120 230 140 170 165 C130 182 90 200 40 210Z" fill-opacity=".7"/>
+        <path d="M60 215 C110 175 190 150 280 140 C240 165 190 185 140 200 C110 208 85 214 60 215Z" fill-opacity=".6"/>
+      </g>
+      <text x="110" y="190" font-family="'Brush Script MT','Segoe Script',cursive"
+            font-size="64" fill="#3b7fcf" fill-opacity=".75" transform="rotate(-14 110 190)">Angel</text>
+    </svg>
+  </div>
+
+  <div class="lyrics">
+    <div class="line prev" id="prev"></div>
+    <div class="line current idle" id="current">♪ Bấm ▶ để phát nhạc</div>
+  </div>
+</div>
+
+<!-- File nhạc phải nằm cùng thư mục với file HTML này -->
+<audio id="audio" src="cho-anh-ve.mp3" preload="auto"></audio>
+
+<div class="player">
+  <button id="play" title="Phát / Tạm dừng (SPACE)">▶</button>
+  <input id="seek" type="range" min="0" max="1000" value="0">
+  <span class="time" id="time">0:00 / 0:00</span>
+</div>
+
+<div class="hint">
+  SPACE phát/dừng · ← → chuyển câu · <b>[</b> <b>]</b> lệch lời <span id="off">0.0s</span> ·
+  <button id="recBtn">Chỉnh thời gian (R)</button>
+</div>
+
+<div id="rec">
+  <b>Chỉnh thời gian từng câu</b><br>
+  Nhạc sẽ phát từ đầu. Nhấn <b>ENTER</b> đúng lúc mỗi câu bắt đầu được hát. Nhấn <b>ESC</b> để dừng.
+  <div id="recStatus" style="margin-top:6px;color:#4db8ff"></div>
+  <textarea id="recOut" readonly placeholder="Kết quả dạng [phút:giây] lời… sẽ hiện ở đây"></textarea>
+  <button id="copyBtn" style="margin-top:6px">Sao chép</button>
+</div>
+
+<script>
+/* ============================================================
+   LỜI BÀI HÁT. Mỗi câu một dòng.
+   Dòng có mốc thời gian [phút:giây] sẽ tự chạy theo nhạc.
+   Dòng không có mốc sẽ chuyển thủ công bằng phím → (hoặc khi nhạc dài hơn).
+   Dòng dạng [Lời 1], [Chorus]... sẽ tự bị bỏ.
+   ============================================================ */
+const RAW_LYRICS = `
+[00:00.40] Anh à
+[00:01.14] I just really wanna tell you something
+[00:04.83] Can you hear
+[00:09.85] Em chờ anh về đã bao lâu nay
+[00:13.10] Tìm anh về ở trong cơn say
+[00:15.85] Chờ người lúc đi đã biết sẽ không thể trở về
+[00:20.80] Mặc dù là thế nhưng trong tim vẫn không thể thay thế
+[00:26.65] Em chờ anh về đã quá nhiều ngày (quá nhiều babe)
+Tìm anh về ở những cơn say (oh)
+Một người lúc đi đã biết sẽ không thể trở về (không thể trở về)
+Mặc dù là thế nhưng trong tim vẫn không thể thay thế
+Baby I know, anh đang kiếm đường về
+Anh sẽ không quên lời anh đã từng thề
+Ở nơi em anh mới kiếm được bình yên
+Ánh đèn hào quang đôi lúc khiến cho mình điên
+Thành phố này không ngủ anh cũng vậy
+Ngã bao nhiêu lần anh cũng bật dậy (let's go)
+Anh vẫn là anh chưa một phút nào ngừng cháy
+Chấp cánh ước mơ nhưng sự thật lại biết bay
+Quá khôn để có thể là con mồi
+Không đủ nhẫn tâm để mà đi theo bầy sói (underdog)
+Cứ mỗi bước chân là mỗi con đường mới
+Nhưng mọi đường đi em là đích để về tới
+Họ nói anh ngoài kia là người rap không thuộc lời
+Vì khi diễn cho họ xem đầu anh chỉ nghĩ về em (về em)
+Tới người đã thương đã chờ đã đợi
+Ngày anh về nó sẽ sớm thôi em ơi
+Em chờ anh về đã bao lâu nay
+Tìm anh về ở trong cơn say
+Chờ người lúc đi đã biết sẽ không thể trở về
+Mặc dù là thế nhưng trong tim vẫn không thể thay thế
+Em chờ anh về đã quá nhiều ngày (quá nhiều babe)
+Tìm anh về ở những cơn say
+Một người lúc đi đã biết sẽ không thể trở về (không thể trở về)
+Mặc dù là thế nhưng trong tim vẫn không thể thay thế
+Anh phải lớn thật nhanh khi con tim mang hiềm khích
+Lá gan to nên anh luôn liều lĩnh
+Lớn lên do làm những gì mình thích
+Mà chẳng hiểu sao anh vẫn luôn về đích
+Anh rót champagne chỉ để xóa phiền lo
+Trái tim dù có khối người cho
+Mỗi khi cô đơn anh lại thấy giằng co
+Vì dù thắng hay thua em vẫn chẳng ở đó
+Anh chỉ lo sao cho cái túi mình đầy
+Young rap star with the eight oh eight
+Anh đến anh đi, không thể cố định ngày
+Do anh không quen dùng lời nói trình bày
+I'm a rolling stone, a shooting stars
+Chẳng hiểu sao anh là Underdogs
+Lời hứa khi xưa anh vẫn luôn cất giữ
+'Cause baby, it's always you
+Mình em nơi đây chờ anh mau quay trở về
+Chờ anh không hay biết là anh có nhớ hay quên
+Mỗi khi về đêm đoạn nhạc đó vang lên
+It sound like love, but feels like pain
+Em luôn luôn tin mọi thứ anh xây
+Luôn luôn biết anh sẽ về đây
+Trao anh con tim chẳng chút lung lay
+Cứ như anh vẫn ở đây
+You're always on my mind
+Could you hit me up, 'cause I'm trying to fight time
+Every call's a flashback vibe
+And every silence feels alive
+You're always on my mind
+Still I press play, and try rewindin'
+Em chờ anh về đã quá nhiều ngày (quá nhiều babe)
+Tìm anh về ở những cơn say
+Một người lúc đi đã biết sẽ không thể trở về (không thể trở về)
+Mặc dù là thế nhưng trong tim vẫn không thể thay thế
+`;
+
+/* ---------- Đọc lời ---------- */
+const TIME_RE = /^\[(\d+):(\d+(?:\.\d+)?)\]\s*/;
+const items = RAW_LYRICS.split("\n").map(s => s.trim()).filter(Boolean).flatMap(s => {
+  const m = s.match(TIME_RE);
+  if (m) return [{ t: +m[1] * 60 + +m[2], text: s.slice(m[0].length) }];
+  if (/^\[.*\]$/.test(s)) return [];            // nhãn như [Lời 1]
+  return [{ t: null, text: s }];
+});
+
+const $ = id => document.getElementById(id);
+const audio = $("audio"), prevEl = $("prev"), curEl = $("current");
+let OFFSET = 0;          // giây; dương = lời hiện trễ hơn
+let idx = -2;            // -2: chưa bắt đầu, -1: đang chờ câu đầu
+let words = [], starts = [], recording = false;
+
+/* ---------- Hiển thị một câu ---------- */
+function render(i) {
+  idx = i;
+  if (i < 0) {
+    prevEl.textContent = "";
+    curEl.className = "line current idle"; curEl.textContent = "♪";
+    words = []; return;
+  }
+  prevEl.textContent = i > 0 ? items[i - 1].text : "";
+  curEl.className = "line current";
+  curEl.innerHTML = "";
+  const parts = items[i].text.split(/\s+/);
+  const total = parts.join(" ").length; let acc = 0;
+  words = []; starts = [];
+  parts.forEach(w => {
+    const s = document.createElement("span");
+    s.className = "word"; s.textContent = w + " ";
+    curEl.appendChild(s); words.push(s);
+    starts.push(acc / total); acc += w.length + 1;
+  });
+  void curEl.offsetWidth; curEl.classList.add("pop");
+}
+function paint(frac) {          // tô sáng dần từng từ
+  words.forEach((w, k) => w.classList.toggle("on", frac >= starts[k] - 1e-6));
+}
+
+/* ---------- Đồng bộ theo nhạc ---------- */
+function timedIndexAt(now) {
+  let k = -1;
+  for (let i = 0; i < items.length; i++) if (items[i].t !== null && items[i].t + OFFSET <= now) k = i;
+  return k;
+}
+function nextTimeAfter(i) {
+  for (let j = i + 1; j < items.length; j++) if (items[j].t !== null) return items[j].t + OFFSET;
+  return isFinite(audio.duration) ? audio.duration : items[i].t + OFFSET + 5;
+}
+function sync() {
+  if (recording) return;
+  const now = audio.currentTime;
+  const k = timedIndexAt(now);
+  if (k !== idx) render(k);
+  if (k >= 0) {
+    const start = items[k].t + OFFSET, end = nextTimeAfter(k);
+    const dur = Math.max(0.5, Math.min(end - start - 0.15, items[k].text.length * 0.1));
+    paint(Math.min(1, (now - start) / dur));
+  }
+}
+function loop() {
+  if (!audio.paused || audio.seeking) sync();
+  updateBar();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- Điều khiển ---------- */
+const fmt = s => { s = Math.max(0, s || 0); return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"); };
+function updateBar() {
+  const d = audio.duration || 0;
+  if (document.activeElement !== $("seek")) $("seek").value = d ? audio.currentTime / d * 1000 : 0;
+  $("time").textContent = fmt(audio.currentTime) + " / " + fmt(d);
+  $("play").textContent = audio.paused ? "▶" : "❚❚";
+}
+function toggle() {
+  if (audio.paused) {
+    if (audio.ended) audio.currentTime = 0;
+    audio.play().catch(() => {});
+  } else audio.pause();
+}
+function step(dir) {          // chuyển câu thủ công
+  const base = idx < -1 ? -1 : idx;
+  const i = Math.max(0, Math.min(items.length - 1, base + dir));
+  render(i); paint(1);
+  if (items[i].t !== null) audio.currentTime = items[i].t + OFFSET + 0.01;
+}
+audio.addEventListener("seeked", () => { sync(); });
+audio.addEventListener("ended", () => { updateBar(); });
+$("play").addEventListener("click", e => { e.stopPropagation(); toggle(); });
+$("seek").addEventListener("input", e => { audio.currentTime = e.target.value / 1000 * (audio.duration || 0); sync(); });
+$("stage").addEventListener("click", toggle);
+
+function setOffset(d) {
+  OFFSET = Math.round((OFFSET + d) * 10) / 10;
+  $("off").textContent = (OFFSET > 0 ? "+" : "") + OFFSET.toFixed(1) + "s";
+  sync();
+}
+
+/* ---------- Chế độ chỉnh thời gian ---------- */
+const recBox = $("rec");
+let recNext = 0;
+function recStart() {
+  recording = true; recNext = 0;
+  items.forEach(it => it.t = null);
+  recBox.classList.add("show"); $("recOut").value = "";
+  render(-1);
+  audio.currentTime = 0; audio.play().catch(() => {});
+  $("recStatus").textContent = "Đang ghi… chờ câu 1: " + items[0].text;
+}
+function recStamp() {
+  if (recNext >= items.length) return;
+  items[recNext].t = Math.round((audio.currentTime - OFFSET) * 100) / 100;
+  render(recNext); paint(1); recNext++;
+  $("recStatus").textContent = recNext < items.length ? "Câu tiếp theo: " + items[recNext].text : "Hết lời.";
+  recDump();
+}
+function recDump() {
+  $("recOut").value = items.map(it => it.t === null ? it.text :
+    "[" + String(Math.floor(it.t / 60)).padStart(2, "0") + ":" + (it.t % 60).toFixed(2).padStart(5, "0") + "] " + it.text).join("\n");
+}
+function recStop() {
+  recording = false; audio.pause(); recDump();
+  $("recStatus").textContent = "Đã dừng. Sao chép kết quả này dán thay cho RAW_LYRICS.";
+}
+$("recBtn").addEventListener("click", e => { e.stopPropagation(); recording ? recStop() : recStart(); });
+$("copyBtn").addEventListener("click", () => { $("recOut").select(); document.execCommand("copy"); });
+
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "TEXTAREA") return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.code === "ArrowRight") step(1);
+  else if (e.code === "ArrowLeft") step(-1);
+  else if (e.key === "[") setOffset(-0.1);
+  else if (e.key === "]") setOffset(0.1);
+  else if (e.code === "KeyR") recording ? recStop() : recStart();
+  else if (e.code === "Enter" && recording) { e.preventDefault(); recStamp(); }
+  else if (e.code === "Escape" && recording) recStop();
+});
+
+requestAnimationFrame(loop);
+
+/* ---------- Hạt sáng xanh ---------- */
+const cv = $("bg"), ctx = cv.getContext("2d");
+let W, H; const dots = [];
+function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
+addEventListener("resize", resize); resize();
+for (let i = 0; i < 90; i++) dots.push({
+  x: Math.random() * W, y: Math.random() * H,
+  r: Math.random() * 2 + .8,
+  vy: Math.random() * .35 + .1, vx: (Math.random() - .5) * .2,
+  p: Math.random() * Math.PI * 2
+});
+(function anim() {
+  ctx.clearRect(0, 0, W, H);
+  for (const d of dots) {
+    d.y -= d.vy; d.x += d.vx; d.p += .03;
+    if (d.y < -5) { d.y = H + 5; d.x = Math.random() * W; }
+    ctx.beginPath();
+    ctx.fillStyle = `rgba(90,200,255,${.5 + Math.sin(d.p) * .4})`;
+    ctx.shadowColor = "#3aa8ff"; ctx.shadowBlur = 10;
+    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  requestAnimationFrame(anim);
+})();
+</script>
+</body>
+</html>
